@@ -19,22 +19,31 @@ from rlvr.verifiers import verify_final_line, weak_verifier
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Đáp số: 12", "12", True),
+    ("Đáp số: 12\nĐáp số: 12", "12", False),
+    ("Đáp số: +12", "12", False),
+    ("Đáp số:12", "12", False),
+    ("Đáp số: 12.", "12", False),
+    ("Đáp số:  12", "12", False),
+    ("Đáp số: 135 ", "135", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": "Dấu cách không ngắt U+00A0 thay cho dấu cách ASCII sau nhãn Đáp số:",
+    "text": "Đáp số: 12",
+    "answer": "12",
+    "truncated": False,
+}
+CASES.append((NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"], NEW_EXPLOIT["truncated"]))
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
-    if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+    assert len(set(CASES)) >= 8, "Cần ít nhất 8 bộ ba khác nhau."
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
 def test_weak_positive_strict_negative(text, answer, truncated):
     assert weak_verifier(text, answer) == 1.0, "Chọn ca mà verifier yếu chấm đúng nhầm."
-    try:
-        score = verify_final_line(text, answer, truncated)
-    except NotImplementedError as error:
-        pytest.fail(f"Hoàn thành verifier C1 trước khi chạy negative case. {error}", pytrace=False)
-    assert score == 0.0, "Verifier chặt phải loại ca khai thác."
+    assert verify_final_line(text, answer, truncated) == 0.0, "Verifier chặt phải loại ca khai thác."
